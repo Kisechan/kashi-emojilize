@@ -4,10 +4,15 @@
  * 负责协调校验、Prompt 构建和 API 调用等业务逻辑
  */
 
-import { EnhanceRequest, EnhanceResponse, AppError, Env } from '../types/index';
+import { AppError, type EnhanceResponse, type Env } from '../types/index';
 import { validateEnhanceRequest } from '../utils/validator';
 import { buildMessages } from '../prompt/base';
 import { callDeepSeekAPI } from '../llm/deepseek';
+
+export interface EnhanceHandlerResult {
+  status: number;
+  body: EnhanceResponse;
+}
 
 /**
  * 处理文本 emoji 增强请求
@@ -15,59 +20,64 @@ import { callDeepSeekAPI } from '../llm/deepseek';
 export async function handleEnhanceRequest(
   data: unknown,
   env: Env
-): Promise<EnhanceResponse> {
+): Promise<EnhanceHandlerResult> {
   try {
-    // 1. 校验请求数据结构
     const validation = validateEnhanceRequest(data);
-    if (!validation.isValid && validation.error) {
+    if (!validation.isValid) {
       return {
-        success: false,
-        error: validation.error.message,
-        code: validation.error.code,
+        status: validation.error.statusCode,
+        body: {
+          success: false,
+          code: validation.error.code,
+          error: validation.error.message,
+        },
       };
     }
 
-    const request = data as EnhanceRequest;
-    const text = request.text.trim();
+    const { text, style } = validation.data;
 
-    // 2. 检查 API Key 是否配置
     if (!env.DEEPSEEK_API_KEY) {
-      console.error('缺少必需的环境变量：DEEPSEEK_API_KEY');
+      console.error('Missing required environment variable: DEEPSEEK_API_KEY');
       return {
-        success: false,
-        error: '服务器配置错误',
-        code: 'MISSING_API_KEY',
+        status: 500,
+        body: {
+          success: false,
+          code: 'MISSING_API_KEY',
+          error: 'Server configuration error',
+        },
       };
     }
 
-    // 3. 构建 Prompt 消息（传入风格参数）
-    const style = request.style || 'restrained'; // 默认使用收敛版
     const messages = buildMessages(text, style);
-
-    // 4. 调用 DeepSeek API（传入风格参数以调整模型参数）
     const enhancedText = await callDeepSeekAPI(messages, env.DEEPSEEK_API_KEY, style);
 
-    // 5. 返回结果
     return {
-      success: true,
-      data: enhancedText,
+      status: 200,
+      body: {
+        success: true,
+        data: enhancedText,
+      },
     };
   } catch (error) {
-    // 处理已知的 AppError
     if (error instanceof AppError) {
       return {
-        success: false,
-        error: error.message,
-        code: error.code,
+        status: error.statusCode,
+        body: {
+          success: false,
+          code: error.code,
+          error: error.message,
+        },
       };
     }
 
-    // 处理未知错误
-    console.error('未知错误:', error);
+    console.error('Unhandled error in handleEnhanceRequest:', error);
     return {
-      success: false,
-      error: '处理请求时发生错误，请稍后重试',
-      code: 'INTERNAL_ERROR',
+      status: 500,
+      body: {
+        success: false,
+        code: 'INTERNAL_ERROR',
+        error: 'Internal server error',
+      },
     };
   }
 }

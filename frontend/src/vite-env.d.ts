@@ -3,7 +3,6 @@
 interface ImportMetaEnv {
   readonly VITE_WORKER_API_BASE_URL?: string
   readonly VITE_TURNSTILE_SITE_KEY?: string
-  // 在这里添加更多环境变量类型
 }
 
 interface ImportMeta {
@@ -18,7 +17,8 @@ declare interface Window {
       params: {
         sitekey: string
         action?: string
-        retry?: "auto" | "never"
+        retry?: 'auto' | 'never'
+        language?: string
         callback?: (token: string) => void
         'error-callback'?: () => void
         'expired-callback'?: () => void

@@ -6,15 +6,16 @@
  */
 
 import {
-  DeepSeekRequest,
-  DeepSeekResponse,
-  DeepSeekMessage,
   AppError,
+  DEFAULT_STYLE,
+  type DeepSeekMessage,
+  type DeepSeekRequest,
+  type DeepSeekResponse,
+  type StyleType,
 } from '../types/index';
 
 const DEEPSEEK_API_BASE = 'https://api.deepseek.com/chat/completions';
-
-export type StyleType = 'restrained' | 'enhanced' | 'symmetric';
+const DEEPSEEK_TIMEOUT_MS = 45_000;
 
 /**
  * 根据风格获取模型参数配置
@@ -22,31 +23,22 @@ export type StyleType = 'restrained' | 'enhanced' | 'symmetric';
 function getModelParams(style: StyleType) {
   switch (style) {
     case 'restrained':
-      // 收敛版：适度增加温馨的 emoji
       return {
         temperature: 1.2,
         top_p: 0.85,
         max_tokens: 2000,
       };
     case 'enhanced':
-      // 加强版：减少重复 emoji，适度控制数量
       return {
         temperature: 1.7,
         top_p: 0.9,
         max_tokens: 2000,
       };
     case 'symmetric':
-      // 对称版：保持不变
       return {
         temperature: 1.3,
         top_p: 0.9,
         max_tokens: 2500,
-      };
-    default:
-      return {
-        temperature: 1.0,
-        top_p: 0.9,
-        max_tokens: 2000,
       };
   }
 }
@@ -57,20 +49,16 @@ function getModelParams(style: StyleType) {
 export async function callDeepSeekAPI(
   messages: DeepSeekMessage[],
   apiKey: string,
-  style: StyleType = 'restrained'
+  style: StyleType = DEFAULT_STYLE
 ): Promise<string> {
   try {
-    // 根据风格获取模型参数
     const params = getModelParams(style);
-
-    // 构建请求
     const request: DeepSeekRequest = {
       model: 'deepseek-v4-flash',
       messages,
       ...params,
     };
 
-    // 发送请求
     const response = await fetch(DEEPSEEK_API_BASE, {
       method: 'POST',
       headers: {
@@ -78,74 +66,52 @@ export async function callDeepSeekAPI(
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify(request),
+      signal: AbortSignal.timeout(DEEPSEEK_TIMEOUT_MS),
     });
 
-    // 检查响应状态
     if (!response.ok) {
       const errorText = await response.text();
-      console.error(
-        `DeepSeek API 错误 [${response.status}]: ${errorText}`
-      );
+      console.error(`DeepSeek API error [${response.status}]: ${errorText}`);
 
       if (response.status === 401) {
-        throw new AppError(
-          'DEEPSEEK_AUTH_FAILED',
-          'DeepSeek API 认证失败，请检查 API Key',
-          500
-        );
+        throw new AppError('DEEPSEEK_AUTH_FAILED', 'DeepSeek API authentication failed', 500);
       }
 
       if (response.status === 429) {
-        throw new AppError(
-          'DEEPSEEK_RATE_LIMITED',
-          'DeepSeek API 请求过于频繁，请稍后重试',
-          503
-        );
+        throw new AppError('DEEPSEEK_RATE_LIMITED', 'DeepSeek API rate limit exceeded', 503);
       }
 
       throw new AppError(
         'DEEPSEEK_API_ERROR',
-        `DeepSeek API 返回错误 [${response.status}]`,
-        500
+        `DeepSeek API returned error [${response.status}]`,
+        502
       );
     }
 
-    // 解析响应
     const data: DeepSeekResponse = await response.json();
 
-    // 验证响应结构
     if (!data.choices || data.choices.length === 0) {
-      throw new AppError(
-        'DEEPSEEK_INVALID_RESPONSE',
-        'DeepSeek API 返回无效响应',
-        500
-      );
+      throw new AppError('DEEPSEEK_INVALID_RESPONSE', 'DeepSeek API returned invalid response', 502);
     }
 
-    // 提取增强后的文本
     const enhancedText = data.choices[0].message.content;
 
     if (!enhancedText || typeof enhancedText !== 'string') {
-      throw new AppError(
-        'DEEPSEEK_EMPTY_RESPONSE',
-        'DeepSeek API 返回空响应',
-        500
-      );
+      throw new AppError('DEEPSEEK_EMPTY_RESPONSE', 'DeepSeek API returned empty response', 502);
     }
 
     return enhancedText;
   } catch (error) {
-    // 如果已经是 AppError，直接抛出
     if (error instanceof AppError) {
       throw error;
     }
 
-    // 处理网络错误或其他异常
-    console.error('DeepSeek API 调用异常:', error);
-    throw new AppError(
-      'DEEPSEEK_REQUEST_FAILED',
-      'DeepSeek API 调用失败，请稍后重试',
-      500
-    );
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      console.error('DeepSeek API request timed out');
+      throw new AppError('DEEPSEEK_TIMEOUT', 'DeepSeek API request timed out', 504);
+    }
+
+    console.error('DeepSeek API call failed:', error);
+    throw new AppError('DEEPSEEK_REQUEST_FAILED', 'DeepSeek API request failed', 502);
   }
 }

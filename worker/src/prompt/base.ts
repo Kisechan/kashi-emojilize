@@ -5,9 +5,7 @@
  * 支持三种不同风格：收敛版、加强版、对称版
  */
 
-import { DeepSeekMessage } from '../types/index';
-
-export type StyleType = 'restrained' | 'enhanced' | 'symmetric';
+import { DEFAULT_STYLE, type DeepSeekMessage, type StyleType } from '../types/index';
 
 /**
  * 构建系统级 Prompt - 收敛版
@@ -124,7 +122,7 @@ ${text}`;
  *
  * 用于 DeepSeek API 调用
  */
-export function buildMessages(text: string, style: StyleType = 'restrained'): DeepSeekMessage[] {
+export function buildMessages(text: string, style: StyleType = DEFAULT_STYLE): DeepSeekMessage[] {
   return [
     {
       role: 'system',

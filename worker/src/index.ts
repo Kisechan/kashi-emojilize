@@ -1,170 +1,81 @@
 /**
  * Cloudflare Worker 入口点
  *
- * 这是一个 emoji 增强的后端 API 网关
- * 接收前端请求，调用 DeepSeek API 进行文本 emoji 增强处理
- *
- * - 运行 `npm run dev` 启动开发服务器
- * - 访问 http://localhost:8787/enhance 查看效果
- * - 运行 `npm run deploy` 发布 Worker
- *
- * Learn more at https://developers.cloudflare.com/workers/
+ * Emoji 增强后端 API 网关：负责进站人机验证会话、限流与 DeepSeek API 转发
  */
 
-import { Env, EnhanceResponse } from './types/index';
+import type { Env } from './types/index';
 import { handleEnhanceRequest } from './handlers/enhance';
 import { createSession, hasSession } from './security/session';
+import { CORS_HEADERS, corsPreflight, jsonError, jsonSuccess } from './utils/http';
 
-/**
- * 响应错误请求
- */
-function createErrorResponse(
-  message: string,
-  statusCode: number = 400
-): Response {
-  return new Response(
-    JSON.stringify({
-      success: false,
-      error: message,
-    }),
-    {
-      status: statusCode,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      },
-    }
-  );
-}
-
-/**
- * 响应成功请求
- */
-function createSuccessResponse(data: EnhanceResponse): Response {
-  return new Response(JSON.stringify(data), {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    },
-  });
-}
-
-/**
- * 处理 OPTIONS 请求（CORS 预检）
- */
-function handleOptions(): Response {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    },
-  });
-}
-
-/**
- * 处理 POST /enhance 请求
- */
-async function handleEnhanceRoute(
-  request: Request,
-  env: Env
-): Promise<Response> {
+async function handleEnhanceRoute(request: Request, env: Env): Promise<Response> {
   try {
-    // Check rate limit per client IP
     const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
-    const rateLimitKey = `enhance:${clientIp}`;
-    const { success: rateLimitOk } = await env.RATE_LIMITER.limit({ key: rateLimitKey });
+    const { success: rateLimitOk } = await env.RATE_LIMITER.limit({
+      key: `enhance:${clientIp}`,
+    });
     if (!rateLimitOk) {
-      return createErrorResponse('请求过于频繁，请稍后再试', 429);
+      return jsonError('RATE_LIMITED', 'Too many requests, please try again later', 429);
     }
 
-    // 解析请求体
     let body: unknown;
     try {
       body = await request.json();
-    } catch (error) {
-      return createErrorResponse('请求体必须是有效的 JSON', 400);
+    } catch {
+      return jsonError('INVALID_JSON', 'Request body must be valid JSON', 400);
     }
 
-    // 调用业务处理器
-    const response = await handleEnhanceRequest(body, env);
-
-    // 返回结果
-    return createSuccessResponse(response);
+    const result = await handleEnhanceRequest(body, env);
+    return jsonSuccess(result.body, result.status);
   } catch (error) {
-    console.error('处理 /enhance 请求时出错:', error);
-    return createErrorResponse('服务器内部错误', 500);
+    console.error('Error handling /enhance request:', error);
+    return jsonError('INTERNAL_ERROR', 'Internal server error', 500);
   }
 }
 
-/**
- * 处理健康检查
- */
-function handleHealth(): Response {
-  return new Response(
-    JSON.stringify({
-      status: 'ok',
-      service: 'emoji-enhance-worker',
-    }),
-    {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-      },
-    }
-  );
-}
-
 export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const url = new URL(request.url);
-    const pathname = url.pathname;
-    const method = request.method;
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    const { method } = request;
 
-    // 处理 CORS 预检请求
     if (method === 'OPTIONS') {
-      return handleOptions();
+      return corsPreflight();
     }
 
-    // 路由分配
     if (pathname === '/health' || pathname === '/') {
-      // 健康检查端点
       if (method === 'GET') {
-        return handleHealth();
+        return jsonSuccess({ status: 'ok', service: 'emoji-enhance-worker' });
       }
-      return createErrorResponse('方法不允许', 405);
+      return jsonError('METHOD_NOT_ALLOWED', 'Method not allowed', 405);
     }
 
     if (pathname === '/session') {
-      const headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
       if (method === 'GET') {
-        return new Response(null, { status: await hasSession(request, env) ? 204 : 401, headers });
+        return new Response(null, {
+          status: (await hasSession(request, env)) ? 204 : 401,
+          headers: {
+            ...CORS_HEADERS,
+            'Cache-Control': 'no-store',
+          },
+        });
       }
       if (method === 'POST') {
-        const response = await createSession(request, env);
-        for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
-        return response;
+        return createSession(request, env);
       }
-      return createErrorResponse('方法不允许', 405);
+      return jsonError('METHOD_NOT_ALLOWED', 'Method not allowed', 405);
     }
 
     if (pathname === '/enhance') {
-      // emoji 增强端点
       if (method === 'POST') {
-        if (!(await hasSession(request, env))) return createErrorResponse('请先完成人机验证', 401);
-        return await handleEnhanceRoute(request, env);
+        if (!(await hasSession(request, env))) {
+          return jsonError('SESSION_REQUIRED', 'Human verification required', 401);
+        }
+        return handleEnhanceRoute(request, env);
       }
-      return createErrorResponse('方法不允许', 405);
+      return jsonError('METHOD_NOT_ALLOWED', 'Method not allowed', 405);
     }
 
-    // 处理未找到的路由
-    return createErrorResponse('Not Found', 404);
+    return jsonError('NOT_FOUND', 'Not Found', 404);
   },
 } satisfies ExportedHandler<Env>;
