@@ -11,7 +11,7 @@ export const en: MessageSchema = {
     subtitle: 'Vocaloid Lyrics Emoji Tool',
     logoAlt: 'Kashi Emojilize',
     languageLabel: 'Switch language',
-    footerBuiltWith: 'Built with Vue 3 / Vite / Element Plus',
+    footerBuiltWith: 'Built with Vue 3 / Vite / Reka UI',
   },
   gate: {
     loading: 'Loading security verification…',
@@ -26,7 +26,9 @@ export const en: MessageSchema = {
     retry: 'Retry',
   },
   editor: {
-    currentStyle: 'Style:',
+    currentStyle: 'Style',
+    styleExamples: 'Examples',
+    filteredLinesHint: '{kept} / {total} lines active',
     setIgnoreRuleTitle: 'Configure ignored lines',
     helpTitle: 'View usage guide',
     helpButton: 'Guide',
@@ -40,11 +42,15 @@ export const en: MessageSchema = {
     processing: 'Processing',
     clear: 'Clear',
     copy: 'Copy',
-    submitSuccess: 'Enhanced successfully!',
+    copiedShort: 'Copied',
+    close: 'Close',
+    submitSuccess: 'Enhanced successfully',
     copied: 'Copied to clipboard',
     copyFailed: 'Failed to copy. Please try again.',
   },
   output: {
+    title: 'Output',
+    streaming: 'Generating…',
     empty: 'Enhanced output will appear here',
   },
   styles: {
@@ -94,7 +100,7 @@ export const en: MessageSchema = {
   },
   welcome: {
     ariaLabel: 'Welcome to Kashi Emojilize',
-    greeting: '👏 Welcome to Kashi Emojilize!',
+    greeting: 'Welcome to Kashi Emojilize',
     featuresTitle: 'Features',
     features: [
       'Automatically inserts expressive emojis into lyrics and text',

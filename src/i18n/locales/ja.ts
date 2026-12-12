@@ -11,7 +11,7 @@ export const ja: MessageSchema = {
     subtitle: 'Vocaloid Kashi Emojilize',
     logoAlt: '歌詞絵文字化ツール',
     languageLabel: '言語を切り替え',
-    footerBuiltWith: 'Built with Vue 3 / Vite / Element Plus',
+    footerBuiltWith: 'Built with Vue 3 / Vite / Reka UI',
   },
   gate: {
     loading: 'セキュリティ認証を読み込み中…',
@@ -26,7 +26,9 @@ export const ja: MessageSchema = {
     retry: '再認証',
   },
   editor: {
-    currentStyle: '生成スタイル：',
+    currentStyle: 'スタイル',
+    styleExamples: '例を見る',
+    filteredLinesHint: '{kept} / {total} 行を対象',
     setIgnoreRuleTitle: '行の除外ルールを設定',
     helpTitle: '使い方を見る',
     helpButton: '使い方',
@@ -40,11 +42,15 @@ export const ja: MessageSchema = {
     processing: '処理中',
     clear: 'クリア',
     copy: 'コピー',
-    submitSuccess: '変換が完了しました！',
+    copiedShort: 'コピー済',
+    close: '閉じる',
+    submitSuccess: '変換が完了しました',
     copied: 'クリップボードにコピーしました',
     copyFailed: 'コピーに失敗しました。もう一度お試しください',
   },
   output: {
+    title: '変換結果',
+    streaming: '生成中…',
     empty: '変換結果がここに表示されます',
   },
   styles: {
@@ -94,7 +100,7 @@ export const ja: MessageSchema = {
   },
   welcome: {
     ariaLabel: '歌詞絵文字化ツールへようこそ',
-    greeting: '👏 歌詞絵文字化ツールへようこそ！',
+    greeting: '歌詞絵文字化ツールへようこそ',
     featuresTitle: '主な機能',
     features: [
       '歌詞やテキストに自動で絵文字を追加',
