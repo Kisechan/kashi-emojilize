@@ -1,19 +1,28 @@
 import { createExecutionContext, env, fetchMock } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import worker from '../src/index';
+import worker from '../index';
 
-const testEnv = {
+const baseEnv: Env = {
   ...env,
   DEEPSEEK_API_KEY: 'mock-deepseek-key',
+  DEEPSEEK_MODEL: 'deepseek-v4-flash',
+  ALLOWED_ORIGINS: 'https://kashi.kscn.uk',
   SESSION_SECRET: 'independent-session-key-for-unit-tests',
   TURNSTILE_SECRET_KEY: 'mock-turnstile-key',
 };
+
 const origin = 'https://kashi.kscn.uk';
 
-function request(path: string, init?: RequestInit) {
+function request(
+  path: string,
+  init?: RequestInit,
+  options?: { host?: string; customEnv?: Partial<Env> }
+) {
+  const host = options?.host ?? 'https://kashi.kscn.uk';
+  const mergedEnv: Env = { ...baseEnv, ...options?.customEnv };
   return worker.fetch(
-    new Request('https://kashi-emojilize-api.kscn.uk' + path, init),
-    testEnv,
+    new Request(host + path, init),
+    mergedEnv,
     createExecutionContext()
   );
 }
@@ -25,30 +34,48 @@ function siteverify(result: object) {
     .reply(200, JSON.stringify(result));
 }
 
-function mockDeepSeek(status: number, body: object | string) {
+function mockDeepSeek(status: number, body: object | string, headers?: Record<string, string>) {
   fetchMock
     .get('https://api.deepseek.com')
     .intercept({ path: '/chat/completions', method: 'POST' })
-    .reply(status, typeof body === 'string' ? body : JSON.stringify(body));
+    .reply(status, typeof body === 'string' ? body : JSON.stringify(body), { headers });
 }
 
-function exchange(customOrigin = origin) {
-  return request('/session', {
-    method: 'POST',
-    headers: { Origin: customOrigin },
-    body: JSON.stringify({ token: 'example-token' }),
-  });
+function exchange(path = '/api/session', customOrigin = origin, host?: string) {
+  return request(
+    path,
+    {
+      method: 'POST',
+      headers: { Origin: customOrigin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: 'example-token' }),
+    },
+    { host }
+  );
 }
 
-async function getValidSessionHeaders() {
+async function getValidSession() {
   siteverify({ success: true, hostname: 'kashi.kscn.uk', action: 'site-entry' });
   const res = await exchange();
   expect(res.status).toBe(200);
-  const { session } = await res.json<{ session: string }>();
-  return { Authorization: 'Bearer ' + session, session };
+  const setCookie = res.headers.get('Set-Cookie') || '';
+  expect(setCookie).toContain('kashi_session=');
+  expect(setCookie).toContain('HttpOnly');
+  expect(setCookie).toContain('SameSite=Lax');
+  expect(setCookie).toContain('Secure');
+
+  const cookiePair = setCookie.split(';')[0];
+  const body = await res.json<{ authenticated: boolean; expiresAt: number; session: string }>();
+  expect(body.authenticated).toBe(true);
+  expect(body.expiresAt).toBeGreaterThan(Date.now());
+
+  return {
+    cookie: cookiePair,
+    session: body.session,
+    expiresAt: body.expiresAt,
+  };
 }
 
-describe('worker gateway and verification', () => {
+describe('unified worker gateway, Cookie session, SSE & AI Gateway', () => {
   beforeEach(() => {
     fetchMock.activate();
     fetchMock.disableNetConnect();
@@ -59,39 +86,61 @@ describe('worker gateway and verification', () => {
     fetchMock.deactivate();
   });
 
-  it('serves health endpoint and CORS preflight', async () => {
-    const health = await request('/health');
+  it('serves /api/health and legacy /health with strict CORS', async () => {
+    const health = await request('/api/health');
     expect(health.status).toBe(200);
     expect(await health.json()).toMatchObject({ status: 'ok' });
 
-    const preflight = await request('/enhance', { method: 'OPTIONS' });
-    expect(preflight.status).toBe(204);
-    expect(preflight.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    const legacyHealth = await request('/health', undefined, {
+      host: 'https://kashi-emojilize-api.kscn.uk',
+    });
+    expect(legacyHealth.status).toBe(200);
+
+    const allowedPreflight = await request(
+      '/enhance',
+      { method: 'OPTIONS', headers: { Origin: 'https://kashi.kscn.uk' } },
+      { host: 'https://kashi-emojilize-api.kscn.uk' }
+    );
+    expect(allowedPreflight.status).toBe(204);
+    expect(allowedPreflight.headers.get('Access-Control-Allow-Origin')).toBe('https://kashi.kscn.uk');
+    expect(allowedPreflight.headers.get('Access-Control-Allow-Credentials')).toBe('true');
+
+    const deniedPreflight = await request(
+      '/api/enhance',
+      { method: 'OPTIONS', headers: { Origin: 'https://evil.example.com' } }
+    );
+    expect(deniedPreflight.status).toBe(403);
+    expect(deniedPreflight.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
-  it('uses one verified token to authorize multiple requests and rejects tampered or expired sessions', async () => {
-    const { Authorization, session } = await getValidSessionHeaders();
-    const headers = { Authorization };
+  it('authorizes requests via HttpOnly Cookie and legacy Bearer, and rejects tampered or expired tokens', async () => {
+    const { cookie, session, expiresAt } = await getValidSession();
 
-    expect((await request('/session', { headers })).status).toBe(204);
+    const checkViaCookie = await request('/api/session', { headers: { Cookie: cookie } });
+    expect(checkViaCookie.status).toBe(200);
+    expect(await checkViaCookie.json()).toMatchObject({ authenticated: true, expiresAt });
 
-    for (let i = 0; i < 2; i++) {
-      const response = await request('/enhance', { method: 'POST', headers, body: '{}' });
-      expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({ success: false, code: 'MISSING_TEXT' });
-    }
+    const legacyBearer = await request('/enhance', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    expect(legacyBearer.status).toBe(400);
+    expect(await legacyBearer.json()).toMatchObject({ success: false, code: 'MISSING_TEXT' });
 
-    const unauth = await request('/enhance', { method: 'POST' });
+    const unauth = await request('/api/enhance', { method: 'POST', body: '{}' });
     expect(unauth.status).toBe(401);
     expect(await unauth.json()).toMatchObject({ success: false, code: 'SESSION_REQUIRED' });
 
     const [, nonce, signature] = session.split('.');
     const altered = `${Date.now() + 10_000_000}.${nonce}.${signature}`;
-    expect((await request('/session', { headers: { Authorization: 'Bearer ' + altered } })).status).toBe(401);
+    expect(
+      (await request('/api/session', { headers: { Cookie: `kashi_session=${altered}` } })).status
+    ).toBe(401);
 
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(Number(session.split('.')[0]) + 1);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(expiresAt + 1);
     try {
-      expect((await request('/session', { headers })).status).toBe(401);
+      expect((await request('/api/session', { headers: { Cookie: cookie } })).status).toBe(401);
     } finally {
       clock.mockRestore();
     }
@@ -113,20 +162,20 @@ describe('worker gateway and verification', () => {
   });
 
   it('rejects disallowed origins with ORIGIN_NOT_ALLOWED', async () => {
-    const res = await exchange('https://evil.example.com');
+    const res = await exchange('/api/session', 'https://evil.example.com');
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ success: false, code: 'ORIGIN_NOT_ALLOWED' });
   });
 
-  it('validates enhance request payload and returns structured error codes', async () => {
-    const { Authorization } = await getValidSessionHeaders();
-    const headers = { Authorization, 'Content-Type': 'application/json' };
+  it('validates enhance payload and enforces body size limit', async () => {
+    const { cookie } = await getValidSession();
+    const headers = { Cookie: cookie, 'Content-Type': 'application/json' };
 
-    const invalidJson = await request('/enhance', { method: 'POST', headers, body: 'not-json' });
+    const invalidJson = await request('/api/enhance', { method: 'POST', headers, body: 'not-json' });
     expect(invalidJson.status).toBe(400);
     expect(await invalidJson.json()).toMatchObject({ code: 'INVALID_JSON' });
 
-    const emptyText = await request('/enhance', {
+    const emptyText = await request('/api/enhance', {
       method: 'POST',
       headers,
       body: JSON.stringify({ text: '   ' }),
@@ -134,7 +183,7 @@ describe('worker gateway and verification', () => {
     expect(emptyText.status).toBe(400);
     expect(await emptyText.json()).toMatchObject({ code: 'EMPTY_TEXT' });
 
-    const invalidStyle = await request('/enhance', {
+    const invalidStyle = await request('/api/enhance', {
       method: 'POST',
       headers,
       body: JSON.stringify({ text: 'hello', style: 'unknown-style' }),
@@ -142,18 +191,26 @@ describe('worker gateway and verification', () => {
     expect(invalidStyle.status).toBe(400);
     expect(await invalidStyle.json()).toMatchObject({ code: 'INVALID_STYLE' });
 
-    const tooLong = await request('/enhance', {
+    const tooLong = await request('/api/enhance', {
       method: 'POST',
       headers,
       body: JSON.stringify({ text: 'a'.repeat(5001) }),
     });
     expect(tooLong.status).toBe(400);
     expect(await tooLong.json()).toMatchObject({ code: 'TEXT_TOO_LONG' });
+
+    const oversized = await request('/api/enhance', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ text: 'x'.repeat(70_000) }),
+    });
+    expect(oversized.status).toBe(413);
+    expect(await oversized.json()).toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
   });
 
-  it('forwards valid enhance requests to DeepSeek and maps upstream errors', async () => {
-    const { Authorization } = await getValidSessionHeaders();
-    const headers = { Authorization, 'Content-Type': 'application/json' };
+  it('forwards JSON enhance requests to DeepSeek and maps upstream errors', async () => {
+    const { cookie } = await getValidSession();
+    const headers = { Cookie: cookie, 'Content-Type': 'application/json' };
 
     mockDeepSeek(200, {
       id: 'chatcmpl-1',
@@ -166,13 +223,12 @@ describe('worker gateway and verification', () => {
           finish_reason: 'stop',
         },
       ],
-      usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 },
     });
 
-    const okRes = await request('/enhance', {
+    const okRes = await request('/api/enhance', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ text: '晴れた雲を見ていた', style: 'enhanced' }),
+      body: JSON.stringify({ text: '晴れた雲を見ていた', style: 'enhanced', stream: false }),
     });
     expect(okRes.status).toBe(200);
     expect(await okRes.json()).toEqual({
@@ -181,7 +237,7 @@ describe('worker gateway and verification', () => {
     });
 
     mockDeepSeek(429, 'rate limited');
-    const rateLimited = await request('/enhance', {
+    const rateLimited = await request('/api/enhance', {
       method: 'POST',
       headers,
       body: JSON.stringify({ text: 'test' }),
@@ -191,5 +247,77 @@ describe('worker gateway and verification', () => {
       success: false,
       code: 'DEEPSEEK_RATE_LIMITED',
     });
+  });
+
+  it('streams SSE delta and done events when stream=true', async () => {
+    const { cookie } = await getValidSession();
+    const ssePayload = [
+      'data: {"choices":[{"delta":{"content":"晴れた☀️"}}]}',
+      '',
+      'data: {"choices":[{"delta":{"content":"雲🌥️"}}]}',
+      '',
+      'data: [DONE]',
+      '',
+    ].join('\n');
+
+    mockDeepSeek(200, ssePayload, { 'Content-Type': 'text/event-stream' });
+
+    const res = await request('/api/enhance', {
+      method: 'POST',
+      headers: {
+        Cookie: cookie,
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify({ text: '晴れた雲', style: 'enhanced', stream: true }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toContain('text/event-stream');
+
+    const text = await res.text();
+    expect(text).toContain('"type":"delta","text":"晴れた☀️"');
+    expect(text).toContain('"type":"delta","text":"雲🌥️"');
+    expect(text).toContain('"type":"done","data":"晴れた☀️雲🌥️"');
+  });
+
+  it('routes DeepSeek requests through Cloudflare AI Gateway when configured', async () => {
+    const { cookie } = await getValidSession();
+
+    fetchMock
+      .get('https://gateway.ai.cloudflare.com')
+      .intercept({
+        path: '/v1/acc123/my-gw/deepseek/chat/completions',
+        method: 'POST',
+        headers: { 'cf-aig-authorization': 'Bearer gw-secret' },
+      })
+      .reply(
+        200,
+        JSON.stringify({
+          id: 'chatcmpl-gw',
+          object: 'chat.completion',
+          created: 1700000000,
+          model: 'deepseek-v4-flash',
+          choices: [{ message: { role: 'assistant', content: '星✨' }, finish_reason: 'stop' }],
+        })
+      );
+
+    const res = await request(
+      '/api/enhance',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: '星', style: 'restrained', stream: false }),
+      },
+      {
+        customEnv: {
+          AI_GATEWAY_BASE_URL: 'https://gateway.ai.cloudflare.com/v1/acc123/my-gw/deepseek',
+          AI_GATEWAY_TOKEN: 'gw-secret',
+        },
+      }
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true, data: '星✨' });
   });
 });
