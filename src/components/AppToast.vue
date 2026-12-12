@@ -47,7 +47,7 @@ const { toasts, setToastOpen } = useToasts();
   </ToastProvider>
 </template>
 
-<style scoped>
+<style>
 .apple-toast-viewport {
   position: fixed;
   top: 20px;
