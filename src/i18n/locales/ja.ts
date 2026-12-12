@@ -121,6 +121,7 @@ export const ja: MessageSchema = {
     METHOD_NOT_ALLOWED: '許可されていないリクエストメソッドです',
     NOT_FOUND: 'リクエストされたエンドポイントが見つかりません',
     INVALID_JSON: 'リクエスト形式が無効です',
+    PAYLOAD_TOO_LARGE: 'リクエストサイズが大きすぎます。文章を短くしてお試しください',
     RATE_LIMITED: 'リクエストが多すぎます。しばらくしてからお試しください',
     INTERNAL_ERROR: 'サーバー内部エラーが発生しました。後ほどお試しください',
     SESSION_REQUIRED: 'セッションが無効です。再度認証してください',

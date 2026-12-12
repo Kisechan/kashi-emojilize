@@ -35,7 +35,7 @@ const turnstileContainer = computed<HTMLElement | null>(
   () => entryGateRef.value?.turnstileContainer ?? null
 );
 
-const { session, gateStatusText, gateError, requireVerification } = useTurnstileSession(
+const { isAuthenticated, gateStatusText, gateError, requireVerification } = useTurnstileSession(
   turnstileContainer,
   () => {
     if (!localStorage.getItem('kashi-emojilize-visited')) {
@@ -51,7 +51,7 @@ const filteredInputText = computed(() =>
 );
 const isFilteredInputEmpty = computed(() => filteredInputText.value.trim().length === 0);
 const isDisabled = computed(
-  () => isLoading.value || isFilteredInputEmpty.value || !session.value
+  () => isLoading.value || isFilteredInputEmpty.value || !isAuthenticated.value
 );
 const currentStyleName = computed(() => t(`styles.${selectedStyle.value}.name`));
 const currentIgnoreModeName = computed(() =>
@@ -71,15 +71,25 @@ function resolveErrorMessage(error: unknown): string {
 async function handleEnhance() {
   if (isDisabled.value) return;
   isLoading.value = true;
+  const previousOutput = outputText.value;
+  let receivedDelta = false;
 
   try {
     outputText.value = await enhanceText(
       filteredInputText.value,
       selectedStyle.value,
-      session.value
+      {
+        onDelta: (_chunk, accumulated) => {
+          receivedDelta = true;
+          outputText.value = accumulated;
+        },
+      }
     );
     ElMessage.success(t('actions.submitSuccess'));
   } catch (error) {
+    if (!receivedDelta) {
+      outputText.value = previousOutput;
+    }
     if (isApiError(error) && error.statusCode === 401) {
       await requireVerification('gate.sessionInvalid');
       return;
@@ -115,7 +125,7 @@ async function copyToClipboard() {
 <template>
   <el-config-provider :locale="elementLocale">
     <EntryGate
-      v-if="!session"
+      v-if="!isAuthenticated"
       ref="entryGateRef"
       :status-text="gateStatusText"
       :has-error="gateError"

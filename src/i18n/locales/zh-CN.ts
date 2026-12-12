@@ -118,6 +118,7 @@ export const zhCN = {
     METHOD_NOT_ALLOWED: '请求方法不允许',
     NOT_FOUND: '请求的接口不存在',
     INVALID_JSON: '请求格式无效',
+    PAYLOAD_TOO_LARGE: '请求内容过大，请精简文本后重试',
     RATE_LIMITED: '请求过于频繁，请稍后再试',
     INTERNAL_ERROR: '服务器内部错误，请稍后重试',
     SESSION_REQUIRED: '会话已失效，请重新完成人机验证',

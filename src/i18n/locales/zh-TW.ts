@@ -120,6 +120,7 @@ export const zhTW: MessageSchema = {
     METHOD_NOT_ALLOWED: '不允許的請求方法',
     NOT_FOUND: '請求的端點不存在',
     INVALID_JSON: '請求格式無效',
+    PAYLOAD_TOO_LARGE: '請求內容過大，請精簡文字後重試',
     RATE_LIMITED: '請求過於頻繁，請稍後再試',
     INTERNAL_ERROR: '伺服器內部錯誤，請稍後重試',
     SESSION_REQUIRED: '工作階段已失效，請重新完成人機驗證',

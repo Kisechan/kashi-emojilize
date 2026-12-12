@@ -3,7 +3,6 @@ import { useI18n } from 'vue-i18n';
 import { checkSession, isApiError, openSession } from '../services/api';
 import { TURNSTILE_LOCALES, type LocaleCode } from '../i18n/index';
 
-const SESSION_STORAGE_KEY = 'kashi-verification-session';
 const DEV_BYPASS_TURNSTILE =
   import.meta.env.DEV && import.meta.env.VITE_BYPASS_TURNSTILE === 'true';
 
@@ -13,7 +12,7 @@ export function useTurnstileSession(
 ) {
   const { t, locale } = useI18n();
 
-  const session = ref(DEV_BYPASS_TURNSTILE ? 'local-dev-session' : '');
+  const isAuthenticated = ref(DEV_BYPASS_TURNSTILE);
   const gateStatusKey = ref('gate.loading');
   const gateError = ref(false);
 
@@ -37,28 +36,28 @@ export function useTurnstileSession(
     gateStatusKey.value = messageKey;
   }
 
-  function enterSite(value: string) {
+  function enterSite(expiresAt?: number) {
     removeWidget();
-    sessionStorage.setItem(SESSION_STORAGE_KEY, value);
-    session.value = value;
+    isAuthenticated.value = true;
     clearTimeout(expiryTimer);
-    const remainingMs = Math.max(0, Number(value.split('.')[0]) - Date.now());
-    expiryTimer = setTimeout(() => {
-      void requireVerification('gate.sessionExpired');
-    }, remainingMs);
+    if (typeof expiresAt === 'number' && Number.isFinite(expiresAt)) {
+      const remainingMs = Math.max(0, expiresAt - Date.now());
+      expiryTimer = setTimeout(() => {
+        void requireVerification('gate.sessionExpired');
+      }, remainingMs);
+    }
     onVerified?.();
   }
 
   async function requireVerification(statusKey = 'gate.prompt') {
     if (DEV_BYPASS_TURNSTILE) {
-      session.value = 'local-dev-session';
+      isAuthenticated.value = true;
       return;
     }
 
     clearTimeout(expiryTimer);
     removeWidget();
-    sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    session.value = '';
+    isAuthenticated.value = false;
     gateError.value = false;
     gateStatusKey.value = statusKey;
     await nextTick();
@@ -93,8 +92,10 @@ export function useTurnstileSession(
           callback: async (token) => {
             gateStatusKey.value = 'gate.verifying';
             try {
-              const verifiedSession = await openSession(token);
-              if (!disposed) enterSite(verifiedSession);
+              const status = await openSession(token);
+              if (!disposed && status.authenticated) {
+                enterSite(status.expiresAt);
+              }
             } catch (error) {
               if (disposed) return;
               if (isApiError(error)) {
@@ -118,7 +119,7 @@ export function useTurnstileSession(
 
   // 当用户停留在验证门禁页切换语言时，以新语言重新渲染 Turnstile 小组件
   watch(locale, () => {
-    if (!DEV_BYPASS_TURNSTILE && !session.value && !disposed) {
+    if (!DEV_BYPASS_TURNSTILE && !isAuthenticated.value && !disposed) {
       void requireVerification(gateError.value ? 'gate.prompt' : gateStatusKey.value);
     }
   });
@@ -128,9 +129,9 @@ export function useTurnstileSession(
       onVerified?.();
       return;
     }
-    const cached = sessionStorage.getItem(SESSION_STORAGE_KEY);
-    if (cached && (await checkSession(cached).catch(() => false))) {
-      if (!disposed) enterSite(cached);
+    const status = await checkSession().catch(() => ({ authenticated: false as const }));
+    if (status.authenticated) {
+      if (!disposed) enterSite(status.expiresAt);
       return;
     }
     if (!disposed) await requireVerification();
@@ -143,7 +144,7 @@ export function useTurnstileSession(
   });
 
   return {
-    session,
+    isAuthenticated,
     gateStatusText,
     gateError,
     requireVerification,

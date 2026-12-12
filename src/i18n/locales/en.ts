@@ -121,6 +121,7 @@ export const en: MessageSchema = {
     METHOD_NOT_ALLOWED: 'Request method is not allowed.',
     NOT_FOUND: 'Requested endpoint was not found.',
     INVALID_JSON: 'Invalid request payload format.',
+    PAYLOAD_TOO_LARGE: 'Request payload is too large. Please shorten your text.',
     RATE_LIMITED: 'Too many requests. Please try again later.',
     INTERNAL_ERROR: 'Internal server error. Please try again later.',
     SESSION_REQUIRED: 'Session expired. Please complete verification again.',
