@@ -12,9 +12,40 @@ import type {
   StyleId,
 } from '../types/index';
 
+const DEV_MOCK_API =
+  import.meta.env.DEV && import.meta.env.VITE_MOCK_API === 'true';
+
 function getApiBaseUrl(): string {
   const url = import.meta.env.VITE_WORKER_API_BASE_URL || 'http://localhost:8787';
   return url.replace(/\/$/, '');
+}
+
+function buildMockEnhancedText(text: string, style: StyleId): string {
+  const lines = text.split(/\r?\n/);
+  const pools: Record<StyleId, string[]> = {
+    restrained: ['✨', '🌸', '☺️', '🫧', '💫', '🍃'],
+    enhanced: ['👁️', '💥', '😭', '💔', '😱', '🔥', '⚡', '💧'],
+    symmetric: ['🌙', '✨', '💔', '🌌', '🎵', '💫'],
+  };
+  const pool = pools[style];
+
+  return lines
+    .map((line, index) => {
+      const trimmed = line.trim();
+      if (!trimmed) return line;
+      const emojiA = pool[index % pool.length];
+      const emojiB = pool[(index + 2) % pool.length];
+
+      if (style === 'symmetric') {
+        return `${emojiA}${trimmed}${emojiA}`;
+      }
+      if (style === 'enhanced') {
+        const mid = Math.max(1, Math.floor(trimmed.length / 2));
+        return `${trimmed.slice(0, mid)}${emojiA}${trimmed.slice(mid)}${emojiB}`;
+      }
+      return `${trimmed}${emojiA}`;
+    })
+    .join('\n');
 }
 
 export function isApiError(error: unknown): error is ApiError {
@@ -82,6 +113,11 @@ export async function enhanceText(
   style: StyleId,
   session: string
 ): Promise<string> {
+  if (DEV_MOCK_API) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    return buildMockEnhancedText(text, style);
+  }
+
   const url = `${getApiBaseUrl()}/enhance`;
 
   try {

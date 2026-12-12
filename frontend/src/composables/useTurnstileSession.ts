@@ -4,6 +4,8 @@ import { checkSession, isApiError, openSession } from '../services/api';
 import { TURNSTILE_LOCALES, type LocaleCode } from '../i18n/index';
 
 const SESSION_STORAGE_KEY = 'kashi-verification-session';
+const DEV_BYPASS_TURNSTILE =
+  import.meta.env.DEV && import.meta.env.VITE_BYPASS_TURNSTILE === 'true';
 
 export function useTurnstileSession(
   turnstileRef: Ref<HTMLElement | null>,
@@ -11,7 +13,7 @@ export function useTurnstileSession(
 ) {
   const { t, locale } = useI18n();
 
-  const session = ref('');
+  const session = ref(DEV_BYPASS_TURNSTILE ? 'local-dev-session' : '');
   const gateStatusKey = ref('gate.loading');
   const gateError = ref(false);
 
@@ -48,6 +50,11 @@ export function useTurnstileSession(
   }
 
   async function requireVerification(statusKey = 'gate.prompt') {
+    if (DEV_BYPASS_TURNSTILE) {
+      session.value = 'local-dev-session';
+      return;
+    }
+
     clearTimeout(expiryTimer);
     removeWidget();
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
@@ -111,12 +118,16 @@ export function useTurnstileSession(
 
   // 当用户停留在验证门禁页切换语言时，以新语言重新渲染 Turnstile 小组件
   watch(locale, () => {
-    if (!session.value && !disposed) {
+    if (!DEV_BYPASS_TURNSTILE && !session.value && !disposed) {
       void requireVerification(gateError.value ? 'gate.prompt' : gateStatusKey.value);
     }
   });
 
   onMounted(async () => {
+    if (DEV_BYPASS_TURNSTILE) {
+      onVerified?.();
+      return;
+    }
     const cached = sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (cached && (await checkSession(cached).catch(() => false))) {
       if (!disposed) enterSite(cached);

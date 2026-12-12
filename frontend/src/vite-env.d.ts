@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
   readonly VITE_WORKER_API_BASE_URL?: string
   readonly VITE_TURNSTILE_SITE_KEY?: string
+  readonly VITE_BYPASS_TURNSTILE?: string
+  readonly VITE_MOCK_API?: string
 }
 
 interface ImportMeta {
