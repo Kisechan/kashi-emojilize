@@ -1,12 +1,16 @@
 {
-  "name": "frontend",
+  "name": "kashi-emojilize",
+  "version": "1.0.0",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc -b && vite build",
-    "preview": "vite preview"
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "vite build && wrangler deploy",
+    "test": "vitest",
+    "typecheck": "vue-tsc -b && tsc -p tsconfig.worker.json --noEmit",
+    "cf-typegen": "wrangler types"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
@@ -15,16 +19,15 @@
     "vue-i18n": "^11.4.29"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.13.14",
+    "@cloudflare/vitest-pool-workers": "^0.12.4",
     "@types/node": "^24.10.9",
-    "@types/yargs": "^17.0.35",
     "@vitejs/plugin-vue": "^6.0.1",
     "@vue/tsconfig": "^0.8.1",
-    "dotenv": "^17.2.3",
-    "node-fetch": "^3.3.2",
-    "ts-node": "^10.9.2",
     "typescript": "~5.9.3",
     "vite": "^7.2.4",
+    "vitest": "~3.2.0",
     "vue-tsc": "^3.1.4",
-    "yargs": "^18.0.0"
+    "wrangler": "^4.60.0"
   }
 }

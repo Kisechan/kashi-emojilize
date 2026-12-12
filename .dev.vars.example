@@ -1,5 +1,5 @@
-# 本地开发环境变量示例
-# 将此文件复制为 .dev.vars 并填入实际的 API Key
+# 本地开发 Worker 环境变量示例
+# 将此文件复制为 .dev.vars 并填入实际的密钥
 # 注意：.dev.vars 包含敏感信息，已被 .gitignore 忽略，请勿提交到版本控制
 
 # DeepSeek API Key
@@ -13,5 +13,12 @@ TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 
 # 生成独立的会话签名密钥：openssl rand -hex 32
 SESSION_SECRET=
+
 # 仅在本地启用官方测试密钥
 TURNSTILE_LOCAL_TEST=true
+
+# 可选：Cloudflare AI Gateway DeepSeek 端点（留空则直连 api.deepseek.com）
+# 格式：https://gateway.ai.cloudflare.com/v1/<ACCOUNT_ID>/<GATEWAY_ID>/deepseek
+# AI_GATEWAY_BASE_URL=
+# 可选：若启用了 Authenticated AI Gateway，配置对应 Token
+# AI_GATEWAY_TOKEN=
