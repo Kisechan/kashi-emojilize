@@ -1,9 +1,4 @@
 import { createI18n } from 'vue-i18n';
-import zhCnElement from 'element-plus/es/locale/lang/zh-cn';
-import zhTwElement from 'element-plus/es/locale/lang/zh-tw';
-import enElement from 'element-plus/es/locale/lang/en';
-import jaElement from 'element-plus/es/locale/lang/ja';
-import type { Language } from 'element-plus/es/locale';
 import { zhCN, type MessageSchema } from './locales/zh-CN';
 import { zhTW } from './locales/zh-TW';
 import { en } from './locales/en';
@@ -20,13 +15,6 @@ export const LOCALE_OPTIONS: ReadonlyArray<{ code: LocaleCode; label: string }> 
   { code: 'en', label: 'English' },
   { code: 'ja', label: '日本語' },
 ];
-
-export const ELEMENT_LOCALES: Record<LocaleCode, Language> = {
-  'zh-CN': zhCnElement,
-  'zh-TW': zhTwElement,
-  en: enElement,
-  ja: jaElement,
-};
 
 export const TURNSTILE_LOCALES: Record<LocaleCode, string> = {
   'zh-CN': 'zh-cn',
