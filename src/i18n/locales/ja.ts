@@ -50,7 +50,6 @@ export const ja: MessageSchema = {
   },
   output: {
     title: '変換結果',
-    streaming: '生成中…',
     empty: '変換結果がここに表示されます',
   },
   styles: {

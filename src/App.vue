@@ -264,13 +264,7 @@ async function copyToClipboard() {
         <!-- 右侧：输出区 -->
         <section class="pane pane--output">
           <div class="pane-toolbar">
-            <div class="output-heading">
-              <span class="panel-label">{{ t('output.title') }}</span>
-              <span v-if="isLoading" class="streaming-badge">
-                <span class="streaming-dot" aria-hidden="true" />
-                {{ t('output.streaming') }}
-              </span>
-            </div>
+            <span class="panel-label">{{ t('output.title') }}</span>
 
             <button
               type="button"
@@ -495,44 +489,11 @@ async function copyToClipboard() {
   outline: none;
 }
 
-.output-heading {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .panel-label {
   font-size: var(--text-ui);
   font-weight: 600;
   color: var(--color-ink);
   letter-spacing: -0.01em;
-}
-
-.streaming-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-caption);
-  font-weight: 500;
-  color: var(--color-accent);
-}
-
-.streaming-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background-color: var(--color-accent);
-  animation: pulse-dot 1.2s var(--ease-apple) infinite;
-}
-
-@keyframes pulse-dot {
-  0%,
-  100% {
-    opacity: 0.3;
-  }
-  50% {
-    opacity: 1;
-  }
 }
 
 .pane-body--output {

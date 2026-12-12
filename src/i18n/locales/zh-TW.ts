@@ -49,7 +49,6 @@ export const zhTW: MessageSchema = {
   },
   output: {
     title: '輸出結果',
-    streaming: '正在生成…',
     empty: '輸出結果將顯示於此',
   },
   styles: {

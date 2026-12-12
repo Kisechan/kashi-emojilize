@@ -47,7 +47,6 @@ export const zhCN = {
   },
   output: {
     title: '输出结果',
-    streaming: '正在生成…',
     empty: '输出结果将显示于此',
   },
   styles: {
@@ -200,7 +199,7 @@ export type MessageSchema = {
     copied: string;
     copyFailed: string;
   };
-  output: { title: string; streaming: string; empty: string };
+  output: { title: string; empty: string };
   styles: {
     drawerTitle: string;
     restrained: { name: string; example: string };

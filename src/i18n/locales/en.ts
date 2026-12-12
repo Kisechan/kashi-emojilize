@@ -50,7 +50,6 @@ export const en: MessageSchema = {
   },
   output: {
     title: 'Output',
-    streaming: 'Generating…',
     empty: 'Enhanced output will appear here',
   },
   styles: {
