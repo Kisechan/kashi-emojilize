@@ -77,11 +77,14 @@ export function validateEnhanceRequest(data: unknown): ValidationResult {
     style = obj.style;
   }
 
+  const stream = obj.stream === true;
+
   return {
     isValid: true,
     data: {
       text: text.trim(),
       style,
+      stream,
     },
   };
 }
