@@ -49,7 +49,7 @@ function selectIgnoreMode(modeId: IgnoreModeId) {
     <el-drawer
       v-model="drawerVisible"
       :direction="isMobile ? 'btt' : 'rtl'"
-      :size="isMobile ? '680px' : '360px'"
+      :size="isMobile ? '80%' : '380px'"
       :close-on-click-modal="true"
       :close-on-press-escape="true"
       :show-close="true"
@@ -61,11 +61,10 @@ function selectIgnoreMode(modeId: IgnoreModeId) {
       <div class="style-list">
         <el-radio-group v-model="modeValue" class="style-radio-group">
           <div
-            v-for="(mode, index) in ignoreModes"
+            v-for="mode in ignoreModes"
             :key="mode.id"
             class="style-card"
             :class="{ 'is-selected': selectedIgnoreMode === mode.id }"
-            :style="{ animationDelay: `${index * 0.1}s` }"
             :data-ignore-mode="mode.id"
             @click="selectIgnoreMode(mode.id)"
           >

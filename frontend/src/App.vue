@@ -130,31 +130,36 @@ async function copyToClipboard() {
           <!-- 左侧：输入框 -->
           <div class="input-section">
             <div class="style-indicator-row">
-              <p class="style-indicator">
-                {{ t('editor.currentStyle')
-                }}<span
-                  class="style-name-badge"
+              <div class="style-indicator">
+                <span class="style-indicator-label">{{ t('editor.currentStyle') }}</span>
+                <button
+                  type="button"
+                  class="setting-tag setting-tag--style"
                   data-testid="style-badge"
                   @click="styleDrawerVisible = true"
-                  >{{ currentStyleName }}</span
                 >
-              </p>
-              <span
-                class="style-name-badge ignore-mode-badge"
+                  <span>{{ currentStyleName }}</span>
+                </button>
+              </div>
+              <button
+                type="button"
+                class="setting-tag setting-tag--ignore"
+                :class="{ 'is-active': selectedIgnoreMode !== 'none' }"
                 data-testid="ignore-badge"
                 :title="t('editor.setIgnoreRuleTitle')"
                 @click="ignoreDrawerVisible = true"
               >
                 {{ currentIgnoreModeName }}
-              </span>
-              <span
-                class="style-name-badge help-badge"
+              </button>
+              <button
+                type="button"
+                class="setting-link help-badge"
                 data-testid="help-badge"
                 :title="t('editor.helpTitle')"
                 @click="showWelcomeDialog = true"
               >
                 {{ t('editor.helpButton') }}
-              </span>
+              </button>
             </div>
 
             <el-input

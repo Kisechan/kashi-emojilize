@@ -44,7 +44,7 @@ function selectStyle(styleId: StyleId) {
     <el-drawer
       v-model="drawerVisible"
       :direction="isMobile ? 'btt' : 'rtl'"
-      :size="isMobile ? '680px' : '360px'"
+      :size="isMobile ? '80%' : '380px'"
       :close-on-click-modal="true"
       :close-on-press-escape="true"
       :show-close="true"
@@ -56,11 +56,10 @@ function selectStyle(styleId: StyleId) {
       <div class="style-list">
         <el-radio-group v-model="styleValue" class="style-radio-group">
           <div
-            v-for="(style, index) in styles"
+            v-for="style in styles"
             :key="style.id"
             class="style-card"
             :class="{ 'is-selected': selectedStyle === style.id }"
-            :style="{ animationDelay: `${index * 0.1}s` }"
             :data-style="style.id"
             @click="selectStyle(style.id)"
           >
