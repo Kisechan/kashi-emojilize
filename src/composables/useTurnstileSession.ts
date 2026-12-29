@@ -6,6 +6,10 @@ import { TURNSTILE_LOCALES, type LocaleCode } from '../i18n/index';
 const DEV_BYPASS_TURNSTILE =
   import.meta.env.DEV && import.meta.env.VITE_BYPASS_TURNSTILE === 'true';
 
+const TURNSTILE_SCRIPT_ID = 'cf-turnstile-script';
+const TURNSTILE_SCRIPT_SRC =
+  'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
 export function useTurnstileSession(
   turnstileRef: Ref<HTMLElement | null>,
   onVerified?: () => void
@@ -21,14 +25,63 @@ export function useTurnstileSession(
   let widgetId: string | undefined;
   let expiryTimer: ReturnType<typeof setTimeout> | undefined;
   let renderTimer: ReturnType<typeof setTimeout> | undefined;
+  let scriptErrorCleanup: (() => void) | undefined;
+  let scriptFailed = false;
   let disposed = false;
+
+  function cleanupScriptListener() {
+    scriptErrorCleanup?.();
+    scriptErrorCleanup = undefined;
+  }
 
   function removeWidget() {
     clearTimeout(renderTimer);
+    cleanupScriptListener();
     if (widgetId !== undefined && window.turnstile) {
       window.turnstile.remove(widgetId);
       widgetId = undefined;
     }
+  }
+
+  function ensureTurnstileScript(reloadIfFailed: boolean) {
+    if (window.turnstile) {
+      scriptFailed = false;
+      return;
+    }
+
+    let script = document.getElementById(TURNSTILE_SCRIPT_ID) as HTMLScriptElement | null;
+    if (reloadIfFailed && scriptFailed) {
+      script?.remove();
+      script = null;
+      scriptFailed = false;
+    }
+
+    if (!script) {
+      script = document.createElement('script');
+      script.id = TURNSTILE_SCRIPT_ID;
+      script.src = TURNSTILE_SCRIPT_SRC;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+
+    const onError = () => {
+      scriptFailed = true;
+      if (!disposed && !window.turnstile) {
+        clearTimeout(renderTimer);
+        showGateError('gate.widgetLoadFailed');
+      }
+    };
+    const onLoad = () => {
+      scriptFailed = false;
+    };
+
+    script.addEventListener('error', onError, { once: true });
+    script.addEventListener('load', onLoad, { once: true });
+    scriptErrorCleanup = () => {
+      script?.removeEventListener('error', onError);
+      script?.removeEventListener('load', onLoad);
+    };
   }
 
   function showGateError(messageKey: string) {
@@ -68,11 +121,14 @@ export function useTurnstileSession(
       return;
     }
 
+    ensureTurnstileScript(true);
+
     const deadline = Date.now() + 10_000;
     const render = () => {
       if (disposed) return;
       if (!window.turnstile || !turnstileRef.value) {
-        if (Date.now() >= deadline) {
+        if (scriptFailed || Date.now() >= deadline) {
+          scriptFailed = true;
           showGateError('gate.widgetLoadFailed');
         } else {
           renderTimer = setTimeout(render, 100);
@@ -86,7 +142,7 @@ export function useTurnstileSession(
           sitekey,
           action: 'site-entry',
           theme: 'light',
-          retry: 'never',
+          retry: 'auto',
           size: 'flexible',
           language: TURNSTILE_LOCALES[currentLocale] || 'auto',
           callback: async (token) => {

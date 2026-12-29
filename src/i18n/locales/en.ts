@@ -18,7 +18,8 @@ export const en: MessageSchema = {
     prompt: 'Please complete the verification below to continue.',
     verifying: 'Confirming verification…',
     unavailable: 'Security verification is currently unavailable.',
-    widgetLoadFailed: 'Failed to load verification widget. Please refresh and try again.',
+    widgetLoadFailed:
+      'Failed to load verification widget. If using a VPN/proxy, switch nodes or allow direct access to challenges.cloudflare.com and retry.',
     failed: 'Verification failed. Please try again.',
     expired: 'Verification expired. Please try again.',
     sessionExpired: 'Your session has expired. Please verify again.',

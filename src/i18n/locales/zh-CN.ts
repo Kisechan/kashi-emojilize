@@ -15,7 +15,8 @@ export const zhCN = {
     prompt: '请完成下方验证，通过后将自动进入。',
     verifying: '正在确认验证结果…',
     unavailable: '安全验证暂不可用。',
-    widgetLoadFailed: '验证组件加载失败，请刷新页面重试。',
+    widgetLoadFailed:
+      '验证组件加载失败。如正在使用代理，请切换节点或将 challenges.cloudflare.com 设为直连后重试。',
     failed: '验证未通过，请重试。',
     expired: '验证已过期，请重试。',
     sessionExpired: '会话已到期，请重新验证。',

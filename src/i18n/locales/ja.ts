@@ -18,7 +18,8 @@ export const ja: MessageSchema = {
     prompt: '下の認証を完了すると自動的に入室します。',
     verifying: '認証結果を確認中…',
     unavailable: '現在セキュリティ認証を利用できません。',
-    widgetLoadFailed: '認証ウィジェットの読み込みに失敗しました。ページを再読み込みしてください。',
+    widgetLoadFailed:
+      '認証ウィジェットの読み込みに失敗しました。VPN/プロキシをご利用の場合はノードを切り替えるか、challenges.cloudflare.com への直接接続を許可して再試行してください。',
     failed: '認証に失敗しました。もう一度お試しください。',
     expired: '認証の有効期限が切れました。もう一度お試しください。',
     sessionExpired: 'セッションの有効期限が切れました。再度認証してください。',

@@ -17,7 +17,8 @@ export const zhTW: MessageSchema = {
     prompt: '請完成下方驗證，通過後將自動進入。',
     verifying: '正在確認驗證結果…',
     unavailable: '安全驗證暫時無法使用。',
-    widgetLoadFailed: '驗證元件載入失敗，請重新整理頁面重試。',
+    widgetLoadFailed:
+      '驗證元件載入失敗。若正在使用代理，請切換節點或將 challenges.cloudflare.com 設為直連後重試。',
     failed: '驗證未通過，請重試。',
     expired: '驗證已過期，請重試。',
     sessionExpired: '工作階段已到期，請重新驗證。',
