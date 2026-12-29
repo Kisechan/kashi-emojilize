@@ -8,14 +8,15 @@ export const zhCN = {
     subtitle: 'Vocaloid Kashi Emojilize',
     logoAlt: '歌词 Emoji 化小工具',
     languageLabel: '切换语言',
-    footerBuiltWith: 'Built with Vue 3 / Vite / Element Plus',
+    footerBuiltWith: 'Built with Vue 3 / Vite / Reka UI',
   },
   gate: {
     loading: '正在载入安全验证…',
     prompt: '请完成下方验证，通过后将自动进入。',
     verifying: '正在确认验证结果…',
     unavailable: '安全验证暂不可用。',
-    widgetLoadFailed: '验证组件加载失败，请刷新页面重试。',
+    widgetLoadFailed:
+      '验证组件加载失败。如正在使用代理，请切换节点或将 challenges.cloudflare.com 设为直连后重试。',
     failed: '验证未通过，请重试。',
     expired: '验证已过期，请重试。',
     sessionExpired: '会话已到期，请重新验证。',
@@ -23,7 +24,9 @@ export const zhCN = {
     retry: '重新验证',
   },
   editor: {
-    currentStyle: '当前生成风格：',
+    currentStyle: '生成风格',
+    styleExamples: '示例',
+    filteredLinesHint: '{kept} / {total} 行生效',
     setIgnoreRuleTitle: '设置忽略行规则',
     helpTitle: '查看功能说明',
     helpButton: '使用说明',
@@ -37,11 +40,14 @@ export const zhCN = {
     processing: '处理中',
     clear: '清空',
     copy: '复制',
-    submitSuccess: '提交成功！',
+    copiedShort: '已复制',
+    close: '关闭',
+    submitSuccess: '生成完成',
     copied: '已复制到剪贴板',
     copyFailed: '复制失败，请重试',
   },
   output: {
+    title: '输出结果',
     empty: '输出结果将显示于此',
   },
   styles: {
@@ -91,7 +97,7 @@ export const zhCN = {
   },
   welcome: {
     ariaLabel: '欢迎使用歌词 Emoji 化小工具',
-    greeting: '👏 欢迎使用歌词 Emoji 化小工具！',
+    greeting: '欢迎使用歌词 Emoji 化小工具',
     featuresTitle: '项目功能',
     features: [
       '为歌词等文本自动添加 Emoji',
@@ -173,6 +179,8 @@ export type MessageSchema = {
   };
   editor: {
     currentStyle: string;
+    styleExamples: string;
+    filteredLinesHint: string;
     setIgnoreRuleTitle: string;
     helpTitle: string;
     helpButton: string;
@@ -186,11 +194,13 @@ export type MessageSchema = {
     processing: string;
     clear: string;
     copy: string;
+    copiedShort: string;
+    close: string;
     submitSuccess: string;
     copied: string;
     copyFailed: string;
   };
-  output: { empty: string };
+  output: { title: string; empty: string };
   styles: {
     drawerTitle: string;
     restrained: { name: string; example: string };

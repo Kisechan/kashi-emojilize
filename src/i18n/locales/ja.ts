@@ -11,14 +11,15 @@ export const ja: MessageSchema = {
     subtitle: 'Vocaloid Kashi Emojilize',
     logoAlt: '歌詞絵文字化ツール',
     languageLabel: '言語を切り替え',
-    footerBuiltWith: 'Built with Vue 3 / Vite / Element Plus',
+    footerBuiltWith: 'Built with Vue 3 / Vite / Reka UI',
   },
   gate: {
     loading: 'セキュリティ認証を読み込み中…',
     prompt: '下の認証を完了すると自動的に入室します。',
     verifying: '認証結果を確認中…',
     unavailable: '現在セキュリティ認証を利用できません。',
-    widgetLoadFailed: '認証ウィジェットの読み込みに失敗しました。ページを再読み込みしてください。',
+    widgetLoadFailed:
+      '認証ウィジェットの読み込みに失敗しました。VPN/プロキシをご利用の場合はノードを切り替えるか、challenges.cloudflare.com への直接接続を許可して再試行してください。',
     failed: '認証に失敗しました。もう一度お試しください。',
     expired: '認証の有効期限が切れました。もう一度お試しください。',
     sessionExpired: 'セッションの有効期限が切れました。再度認証してください。',
@@ -26,7 +27,9 @@ export const ja: MessageSchema = {
     retry: '再認証',
   },
   editor: {
-    currentStyle: '生成スタイル：',
+    currentStyle: 'スタイル',
+    styleExamples: '例を見る',
+    filteredLinesHint: '{kept} / {total} 行を対象',
     setIgnoreRuleTitle: '行の除外ルールを設定',
     helpTitle: '使い方を見る',
     helpButton: '使い方',
@@ -40,11 +43,14 @@ export const ja: MessageSchema = {
     processing: '処理中',
     clear: 'クリア',
     copy: 'コピー',
-    submitSuccess: '変換が完了しました！',
+    copiedShort: 'コピー済',
+    close: '閉じる',
+    submitSuccess: '変換が完了しました',
     copied: 'クリップボードにコピーしました',
     copyFailed: 'コピーに失敗しました。もう一度お試しください',
   },
   output: {
+    title: '変換結果',
     empty: '変換結果がここに表示されます',
   },
   styles: {
@@ -94,7 +100,7 @@ export const ja: MessageSchema = {
   },
   welcome: {
     ariaLabel: '歌詞絵文字化ツールへようこそ',
-    greeting: '👏 歌詞絵文字化ツールへようこそ！',
+    greeting: '歌詞絵文字化ツールへようこそ',
     featuresTitle: '主な機能',
     features: [
       '歌詞やテキストに自動で絵文字を追加',

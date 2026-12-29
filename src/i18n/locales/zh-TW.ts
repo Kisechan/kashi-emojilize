@@ -10,14 +10,15 @@ export const zhTW: MessageSchema = {
     subtitle: 'Vocaloid Kashi Emojilize',
     logoAlt: '歌詞 Emoji 化小工具',
     languageLabel: '切換語言',
-    footerBuiltWith: 'Built with Vue 3 / Vite / Element Plus',
+    footerBuiltWith: 'Built with Vue 3 / Vite / Reka UI',
   },
   gate: {
     loading: '正在載入安全驗證…',
     prompt: '請完成下方驗證，通過後將自動進入。',
     verifying: '正在確認驗證結果…',
     unavailable: '安全驗證暫時無法使用。',
-    widgetLoadFailed: '驗證元件載入失敗，請重新整理頁面重試。',
+    widgetLoadFailed:
+      '驗證元件載入失敗。若正在使用代理，請切換節點或將 challenges.cloudflare.com 設為直連後重試。',
     failed: '驗證未通過，請重試。',
     expired: '驗證已過期，請重試。',
     sessionExpired: '工作階段已到期，請重新驗證。',
@@ -25,7 +26,9 @@ export const zhTW: MessageSchema = {
     retry: '重新驗證',
   },
   editor: {
-    currentStyle: '目前生成風格：',
+    currentStyle: '生成風格',
+    styleExamples: '範例',
+    filteredLinesHint: '{kept} / {total} 行生效',
     setIgnoreRuleTitle: '設定忽略行規則',
     helpTitle: '查看功能說明',
     helpButton: '使用說明',
@@ -39,11 +42,14 @@ export const zhTW: MessageSchema = {
     processing: '處理中',
     clear: '清空',
     copy: '複製',
-    submitSuccess: '送出成功！',
+    copiedShort: '已複製',
+    close: '關閉',
+    submitSuccess: '生成完成',
     copied: '已複製到剪貼簿',
     copyFailed: '複製失敗，請重試',
   },
   output: {
+    title: '輸出結果',
     empty: '輸出結果將顯示於此',
   },
   styles: {
@@ -93,7 +99,7 @@ export const zhTW: MessageSchema = {
   },
   welcome: {
     ariaLabel: '歡迎使用歌詞 Emoji 化小工具',
-    greeting: '👏 歡迎使用歌詞 Emoji 化小工具！',
+    greeting: '歡迎使用歌詞 Emoji 化小工具',
     featuresTitle: '專案功能',
     features: [
       '為歌詞等文字自動添加 Emoji',

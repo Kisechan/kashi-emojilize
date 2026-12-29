@@ -11,14 +11,15 @@ export const en: MessageSchema = {
     subtitle: 'Vocaloid Lyrics Emoji Tool',
     logoAlt: 'Kashi Emojilize',
     languageLabel: 'Switch language',
-    footerBuiltWith: 'Built with Vue 3 / Vite / Element Plus',
+    footerBuiltWith: 'Built with Vue 3 / Vite / Reka UI',
   },
   gate: {
     loading: 'Loading security verification…',
     prompt: 'Please complete the verification below to continue.',
     verifying: 'Confirming verification…',
     unavailable: 'Security verification is currently unavailable.',
-    widgetLoadFailed: 'Failed to load verification widget. Please refresh and try again.',
+    widgetLoadFailed:
+      'Failed to load verification widget. If using a VPN/proxy, switch nodes or allow direct access to challenges.cloudflare.com and retry.',
     failed: 'Verification failed. Please try again.',
     expired: 'Verification expired. Please try again.',
     sessionExpired: 'Your session has expired. Please verify again.',
@@ -26,7 +27,9 @@ export const en: MessageSchema = {
     retry: 'Retry',
   },
   editor: {
-    currentStyle: 'Style:',
+    currentStyle: 'Style',
+    styleExamples: 'Examples',
+    filteredLinesHint: '{kept} / {total} lines active',
     setIgnoreRuleTitle: 'Configure ignored lines',
     helpTitle: 'View usage guide',
     helpButton: 'Guide',
@@ -40,11 +43,14 @@ export const en: MessageSchema = {
     processing: 'Processing',
     clear: 'Clear',
     copy: 'Copy',
-    submitSuccess: 'Enhanced successfully!',
+    copiedShort: 'Copied',
+    close: 'Close',
+    submitSuccess: 'Enhanced successfully',
     copied: 'Copied to clipboard',
     copyFailed: 'Failed to copy. Please try again.',
   },
   output: {
+    title: 'Output',
     empty: 'Enhanced output will appear here',
   },
   styles: {
@@ -94,7 +100,7 @@ export const en: MessageSchema = {
   },
   welcome: {
     ariaLabel: 'Welcome to Kashi Emojilize',
-    greeting: '👏 Welcome to Kashi Emojilize!',
+    greeting: 'Welcome to Kashi Emojilize',
     featuresTitle: 'Features',
     features: [
       'Automatically inserts expressive emojis into lyrics and text',
